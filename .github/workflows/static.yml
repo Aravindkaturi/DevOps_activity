@@ -1,10 +1,15 @@
 name: CI/CD for Static Site with GitHub Pages
 
+permissions:
+  contents: write
+
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   stage-1-checkout:
@@ -21,12 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install HTML tidy tool
+      - name: Install HTML Tidy
         run: |
           sudo apt-get update
           sudo apt-get install -y tidy
 
-      - name: Run tidy to validate HTML
+      - name: Validate HTML files
         run: |
           find . -name "*.html" -exec tidy -qe {} \;
 
@@ -37,23 +42,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install linkchecker
+      - name: Install LinkChecker
         run: |
           sudo apt-get update
           sudo apt-get install -y linkchecker
 
-      - name: Check links in site
+      - name: Check Links
         run: |
           linkchecker index.html || true
 
   stage-4-build-preview:
-    name: 4️⃣ Build Preview (Optional)
+    name: 4️⃣ Build Preview
     runs-on: ubuntu-latest
     needs: stage-3-check-links
     steps:
       - uses: actions/checkout@v4
 
-      - name: Archive site preview
+      - name: Create preview archive
         run: |
           zip -r site-preview.zip .
 
@@ -67,10 +72,12 @@ jobs:
     name: 5️⃣ Deploy to GitHub Pages
     runs-on: ubuntu-latest
     needs: stage-4-build-preview
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Deploy site
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
